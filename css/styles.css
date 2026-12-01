@@ -1,0 +1,81 @@
+/* Apna साथी v3 — refreshed community-first homepage theme */
+:root {
+  --font-en: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-hi: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  --font-bn: 'Noto Sans Bengali', 'Plus Jakarta Sans', sans-serif;
+  --font-ur: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Plus Jakarta Sans', sans-serif;
+  --brand-teal: #087f78;
+  --brand-teal-deep: #075e59;
+  --brand-navy: #123247;
+  --brand-mint: #e7f7f2;
+  --brand-cream: #fffaf0;
+  --brand-coral: #f28b62;
+  --brand-gold: #e9b44c;
+  --surface: #f7fbfa;
+}
+body { font-family: var(--font-en); background: var(--surface); color: #183344; transition: background-color .2s ease, color .2s ease; }
+html[lang="hi"] body { font-family: var(--font-hi); }
+html[lang="bn"] body { font-family: var(--font-bn); }
+html[lang="ur"] body { font-family: var(--font-ur); line-height: 1.9; }
+html.senior-mode { font-size: 18px; }
+html.senior-mode button, html.senior-mode select, html.senior-mode input { min-height: 44px; }
+.no-scrollbar::-webkit-scrollbar { display:none; }
+.no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid rgba(8,127,120,.32); outline-offset:2px; }
+::selection { background:#c9eee5; color:#075e59; }
+
+/* Homepage hero: airy mint-to-cream canvas, strong typography, photo-led storytelling */
+.apna-hero {
+  background: radial-gradient(ellipse at 83% 18%, rgba(255,255,255,.95) 0 13%, transparent 43%),
+              linear-gradient(112deg, #f0faf7 0%, #f9fcf8 48%, #fff7eb 100%);
+  border-bottom: 1px solid #dceee8;
+}
+.apna-hero::before { content:""; position:absolute; width:390px; height:390px; border-radius:50%; background:rgba(170,225,210,.20); right:-130px; top:-190px; pointer-events:none; }
+.apna-hero h1 { color:var(--brand-navy); letter-spacing:-.045em; }
+.apna-hero h1 span.block { color:var(--brand-teal) !important; }
+.apna-hero-photo { min-height:330px; background:#dff2ec; border:5px solid rgba(255,255,255,.92); box-shadow:0 24px 60px rgba(21,73,72,.17); }
+.apna-hero-photo img { display:block; width:100%; height:100%; min-height:330px; object-fit:cover; object-position:58% center; }
+.apna-hero-photo::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,rgba(6,44,54,0) 48%,rgba(6,44,54,.55) 100%); }
+.apna-hero-photo > .absolute.inset-0 { z-index:1; }
+.apna-hero-photo > .absolute.left-5 { z-index:2; }
+.apna-voice-box { border-color:#b9e3d8 !important; box-shadow:0 12px 32px rgba(15,91,82,.08) !important; }
+.apna-mic-card { border:1px solid #d8eee7; }
+.apna-hero .bg-teal-50 { background:#e8f6f1 !important; }
+.apna-hero .text-teal-900, .apna-hero .text-teal-800 { color:#075e59 !important; }
+.apna-hero .border-teal-200 { border-color:#b9e3d8 !important; }
+.apna-hero .bg-gradient-to-br.from-teal-600 { background-image:linear-gradient(135deg,#087f78,#147d91) !important; }
+
+/* Role tabs, language controls and category selection */
+.nav-tab { color:#294456; }
+.nav-tab:hover { background:rgba(255,255,255,.9); }
+.nav-tab.active { background:linear-gradient(135deg,#087f78,#147d91); color:#fff; box-shadow:0 5px 15px rgba(8,127,120,.22); }
+.lang-btn { color:#e7f2f3; background:transparent; transition:all .15s ease; }
+.lang-btn:hover { background:rgba(78,190,169,.18); color:#fff; }
+.lang-btn.active { background:linear-gradient(135deg,#087f78,#147d91); color:#fff; box-shadow:0 2px 9px rgba(8,127,120,.25); }
+.category-card { transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.category-card:hover { transform:translateY(-2px); }
+.category-card.selected { border-color:#087f78; background:#edf8f4; box-shadow:0 8px 22px rgba(8,127,120,.13); }
+
+/* Keep the emergency action unmistakably red */
+button[aria-label="Trigger Emergency SOS"] { background:#dc2626 !important; border-color:#fff !important; box-shadow:0 12px 28px rgba(220,38,38,.28) !important; }
+button[aria-label="Trigger Emergency SOS"]:hover { background:#b91c1c !important; }
+
+/* Animations and map controls */
+@keyframes radarRotate { from {transform:rotate(0)} to {transform:rotate(360deg)} }
+.radar-sweep { background:conic-gradient(from 0deg,rgba(20,160,145,.27) 0deg,rgba(20,160,145,.035) 65deg,transparent 90deg); animation:radarRotate 5s linear infinite; }
+@keyframes eqPulse { 0%,100%{height:8px} 50%{height:26px} }
+.eq-bar { height:10px; animation:eqPulse .7s ease-in-out infinite; }
+.eq-bar:nth-child(2){animation-delay:.15s}.eq-bar:nth-child(3){animation-delay:.3s}.eq-bar:nth-child(4){animation-delay:.45s}.eq-bar:nth-child(5){animation-delay:.2s}
+@keyframes micRing { 0%{transform:scale(.95);opacity:.85} 70%{transform:scale(1.28);opacity:0} 100%{transform:scale(.95);opacity:0} }
+.mic-listening { animation:micRing 1.3s cubic-bezier(.24,0,.38,1) infinite; }
+@keyframes modalIn { from{opacity:0;transform:translateY(14px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+.animate-modalIn { animation:modalIn .22s ease-out forwards; }
+#leaflet-live-map { z-index:10; }
+.leaflet-popup-content-wrapper { border-radius:14px; border:2px solid #5bb8a7; font-family:inherit; }
+@media (max-width: 640px) {
+  .apna-hero { padding-top:1.25rem; padding-bottom:1.5rem; }
+  .apna-hero-photo { border-radius:1.5rem; }
+  .apna-hero-photo img { object-position:61% center; }
+}
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }

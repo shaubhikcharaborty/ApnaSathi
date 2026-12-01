@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apna साथी – Smart Local Assistance Network</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans + Devanagari (Hindi) + Bengali + Nastaliq Urdu -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@500;700&family=Noto+Sans+Bengali:wght@500;700;800&family=Noto+Sans+Devanagari:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet Live Interactive Street Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-white text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-950">
+
+  <!-- TOP LIVE TELEMETRY BAR: EXACT TIME, EXACT GPS LOCATION & 4-LANGUAGE SWITCHER -->
+  <div class="bg-slate-950 text-white border-b border-lime-500/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+
+      <!-- Left: Exact Real-Time Clock & Localized Date -->
+      <div class="flex items-center gap-2.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-lime-500"></span>
+        </span>
+        <i data-lucide="clock" class="w-3.5 h-3.5 text-lime-400"></i>
+        <span id="live-clock-time" class="font-mono font-extrabold text-lime-300 tracking-wide">--:--:-- --</span>
+        <span class="text-slate-600">|</span>
+        <span id="live-clock-date" class="font-semibold text-slate-300">Loading date...</span>
+        <span class="hidden md:inline-block px-1.5 py-0.5 rounded bg-lime-500/15 text-lime-300 text-[10px] font-bold">IST</span>
+      </div>
+
+      <!-- Center: Exact GPS Location & Street Address Detector -->
+      <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl max-w-full">
+        <i data-lucide="crosshair" class="w-3.5 h-3.5 text-lime-400 shrink-0"></i>
+        <div class="truncate">
+          <span id="exact-location-text" class="font-bold text-white">Salbari Sub Post Office Road, Sukna, Siliguri 734009</span>
+          <span id="exact-coords-text" class="hidden lg:inline-block text-[11px] font-mono text-lime-300 ml-2">26.7842° N, 88.3614° E (±12m)</span>
+        </div>
+        <button onclick="detectExactLocation(false)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-lime-600 hover:bg-lime-500 text-white font-extrabold text-[11px] shrink-0 transition-colors cursor-pointer">
+          <i data-lucide="locate-fixed" class="w-3 h-3"></i>
+          <span id="gps-detect-label" data-i18n="detectGpsBtn">Detect Exact GPS</span>
+        </button>
+      </div>
+
+      <!-- Right: 4-Language Selector (English | हिन्दी | اردو | বাংলা) -->
+      <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl" role="group" aria-label="Language Switcher">
+        <i data-lucide="languages" class="w-3.5 h-3.5 text-lime-400 mx-1.5"></i>
+        <button id="lang-btn-en" onclick="setLanguage('en')" class="lang-btn active px-2.5 py-1 rounded-lg font-extrabold text-[11px] cursor-pointer">English</button>
+        <button id="lang-btn-hi" onclick="setLanguage('hi')" class="lang-btn px-2.5 py-1 rounded-lg font-extrabold text-[11px] cursor-pointer">हिन्दी</button>
+        <button id="lang-btn-ur" onclick="setLanguage('ur')" class="lang-btn px-2.5 py-1 rounded-lg font-extrabold text-[11px] cursor-pointer">اردو</button>
+        <button id="lang-btn-bn" onclick="setLanguage('bn')" class="lang-btn px-2.5 py-1 rounded-lg font-extrabold text-[11px] cursor-pointer">বাংলা</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-lime-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <a href="#" onclick="switchView('citizen'); return false;" class="flex items-center gap-3 group shrink-0">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-lime-500 to-lime-600 flex items-center justify-center text-white shadow-md shadow-lime-500/25">
+          <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-extrabold tracking-tight text-slate-900">Apna <span class="text-teal-700">साथी</span></span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-lime-100 text-lime-800 border border-lime-300" data-i18n="radarPill">2–5 km Live Radar</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium hidden sm:block" data-i18n="brandTagline">Smart Local Assistance Network</p>
+        </div>
+      </a>
+
+      <!-- View Switcher Tabs -->
+      <nav class="hidden xl:flex items-center bg-lime-50/90 p-1.5 rounded-2xl border border-lime-200" aria-label="Role Switcher">
+        <button id="nav-citizen" onclick="switchView('citizen')" class="nav-tab active px-3.5 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer" data-i18n="navCitizen">Citizen View</button>
+        <button id="nav-family" onclick="switchView('family')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5">
+          <span data-i18n="navFamily">Family Proxy</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-lime-200 text-lime-900 rounded-md" data-i18n="navElderBadge">Elder Care</span>
+        </button>
+        <button id="nav-helperapp" onclick="switchView('helperapp')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer" data-i18n="navHelperApp">Helper Live App</button>
+        <button id="nav-partner" onclick="switchView('partner')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer" data-i18n="navPartner">Revenue & Partner</button>
+      </nav>
+
+      <!-- Neighborhood Preset + Senior Mode + Live Track -->
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lime-50 border border-lime-300 text-xs font-semibold text-slate-800">
+          <i data-lucide="map-pin" class="w-4 h-4 text-lime-600 shrink-0"></i>
+          <select id="neighborhood-select" onchange="changeNeighborhood(this.value)" class="bg-transparent font-bold text-slate-800 focus:outline-none cursor-pointer">
+            <option value="Salbari, Sukna, Siliguri">Salbari, Siliguri</option>
+            <option value="Sevoke Road, Siliguri">Sevoke Rd, Siliguri</option>
+            <option value="Indiranagar, Bengaluru">Indiranagar, BLR</option>
+            <option value="Kothrud, Pune">Kothrud, Pune</option>
+          </select>
+        </div>
+
+        <button id="senior-mode-btn" onclick="toggleSeniorMode()" class="px-3 py-2 rounded-xl bg-white hover:bg-lime-50 text-slate-800 border border-lime-300 text-xs font-extrabold cursor-pointer flex items-center gap-1">
+          <span>A+</span>
+          <span class="hidden sm:inline" data-i18n="seniorModeBtn">Senior Mode</span>
+        </button>
+
+        <button onclick="openActiveBookingsDrawer()" class="relative inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-lime-600 hover:bg-lime-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span class="hidden sm:inline" data-i18n="liveTrackBtn">Live Track</span>
+          <span id="desktop-booking-badge" class="px-1.5 py-0.2 rounded-full bg-white text-lime-800 text-xs font-extrabold">1</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile View Tabs -->
+    <div class="xl:hidden border-t border-lime-100 bg-lime-50/70 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchView('citizen')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-lime-600 text-white whitespace-nowrap" data-i18n="navCitizen">Citizen View</button>
+      <button onclick="switchView('family')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-lime-200 whitespace-nowrap" data-i18n="navFamily">Family Proxy</button>
+      <button onclick="switchView('helperapp')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-lime-200 whitespace-nowrap" data-i18n="navHelperApp">Helper Live App</button>
+      <button onclick="switchView('partner')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-lime-200 whitespace-nowrap" data-i18n="navPartner">Revenue & Partner</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: CITIZEN VIEW -->
+  <main id="view-citizen" class="pb-28">
+
+    <!-- HERO: COMMUNITY IMAGE + MULTILINGUAL VOICE AI -->
+    <section class="apna-hero relative overflow-hidden pt-7 pb-7">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div class="lg:col-span-6 space-y-5 relative z-10">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold">
+                <i data-lucide="badge-check" class="w-4 h-4 text-teal-700"></i>
+                <span data-i18n="heroVerifiedPill">100% Govt-ID Verified Helpers Within 5 km</span>
+              </span>
+              <span id="gps-status-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold" data-i18n="heroLangBadge">4-Lang Voice AI (EN • HI • UR • BN)</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.08]">
+              <span data-i18n="heroTitleLine1">Trusted Local Help,</span>
+              <span class="block text-teal-700 mt-2" data-i18n="heroTitleLine2">Just One Tap or Voice Away.</span>
+            </h1>
+            <p class="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed" data-i18n="heroSubtitle">Instant, free volunteer support for senior citizens & medical emergencies, plus verified local electricians, plumbers, and tutors at transparent ₹ prices.</p>
+
+            <!-- Voice AI transcript stays fully functional -->
+            <div id="voice-transcript-box" class="apna-voice-box p-4 sm:p-5 rounded-2xl bg-white border-2 border-teal-200 shadow-lg space-y-3 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                  <span id="voice-status-label" class="text-xs font-bold uppercase tracking-wider text-teal-800" data-i18n="voiceStatusReady">Voice AI Ready • Speak in English, Hindi, Urdu or Bengali</span>
+                </div>
+                <button onclick="resetFilters()" class="text-xs font-bold text-slate-500 hover:text-teal-700 underline cursor-pointer" data-i18n="resetFilterBtn">Reset Filter</button>
+              </div>
+              <div class="flex items-center gap-3">
+                <div id="voice-equalizer" class="hidden items-end gap-1 h-7 px-2">
+                  <span class="eq-bar w-1 bg-teal-500 rounded-full"></span><span class="eq-bar w-1 bg-teal-600 rounded-full"></span><span class="eq-bar w-1 bg-teal-500 rounded-full"></span><span class="eq-bar w-1 bg-teal-600 rounded-full"></span><span class="eq-bar w-1 bg-teal-500 rounded-full"></span>
+                </div>
+                <p id="voice-transcript-text" class="text-sm sm:text-base font-semibold text-slate-800 italic" data-i18n="voicePlaceholder">"Tap the microphone button or click a demo scenario below..."</p>
+              </div>
+              <div id="ai-intent-pill" class="hidden flex-wrap items-center gap-2 pt-1 text-xs"></div>
+              <div class="pt-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="tryScenariosLabel">Try Live Multilingual Voice AI Scenarios:</p>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="triggerPresetScenario(0)" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-bold transition-all cursor-pointer" data-i18n="scen1Btn">BP medicines urgently</button>
+                  <button onclick="triggerPresetScenario(1)" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold transition-all cursor-pointer" data-i18n="scen2Btn">Fan not working (Electrician)</button>
+                  <button onclick="triggerPresetScenario(2)" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 text-xs font-bold cursor-pointer" data-i18n="scen3Btn">Nearest 24/7 hospital</button>
+                  <button onclick="triggerPresetScenario(3)" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer" data-i18n="scen4Btn">Class 10 Maths tutor</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Community-care hero visual: generated specifically for Apna साथी -->
+          <div class="lg:col-span-6 relative">
+            <div class="apna-hero-photo relative overflow-hidden rounded-[2rem] shadow-2xl">
+              <img src="assets/apna-community-hero.jpeg" alt="A doctor, senior citizens and a community volunteer protected by caring hands in front of a hospital" class="w-full h-[330px] sm:h-[430px] object-cover object-center" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"></div>
+              <div class="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-3">
+                <div class="text-white drop-shadow-md">
+                  <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white/85">Apna साथी</p>
+                  <p class="text-xl sm:text-2xl font-extrabold leading-tight">Saath Hamesha, Har Kadam Par</p>
+                </div>
+                <div class="apna-mic-card rounded-2xl bg-white/95 backdrop-blur-md p-3 sm:p-4 shadow-xl text-center shrink-0">
+                  <div class="relative inline-flex items-center justify-center mb-2">
+                    <span id="mic-pulse-ring-1" class="absolute w-16 h-16 rounded-full bg-teal-400/25"></span>
+                    <span id="mic-pulse-ring-2" class="absolute w-14 h-14 rounded-full bg-teal-500/20"></span>
+                    <button id="voice-mic-btn" onclick="startLiveOrSimulatedVoice()" aria-label="Activate Voice AI Assistant" class="relative z-10 w-14 h-14 rounded-full bg-gradient-to-br from-teal-600 to-cyan-700 hover:from-teal-700 hover:to-cyan-800 text-white shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer">
+                      <i data-lucide="mic" class="w-6 h-6"></i>
+                    </button>
+                  </div>
+                  <p class="text-xs font-extrabold text-slate-900" data-i18n="speakNowBtn">Speak Now</p>
+                  <p class="text-[10px] text-slate-500" data-i18n="tapToSpeakTitle">Tap to Speak Your Need</p>
+                </div>
+              </div>
+            </div>
+            <div class="absolute -top-3 -left-3 hidden sm:flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-lg border border-teal-100">
+              <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center"><i data-lucide="heart-handshake" class="w-5 h-5"></i></span>
+              <span class="text-xs font-extrabold text-slate-800">Local Help. Real Support.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI SMART TRIAGE & FIRST-AID ADVISOR -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div class="rounded-3xl bg-white border-2 border-lime-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-lime-100 text-lime-700 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900" data-i18n="triageTitle">AI Smart Triage & First-Aid Advisor</h2>
+              <p class="text-xs text-slate-500 font-medium" data-i18n="triageSubtitle">Describe any medical, home or urgent problem for instant safety steps & best helper match.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runSmartTriage('High BP 175/110 and feeling dizzy')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 text-xs font-extrabold cursor-pointer" data-i18n="triageQuick1">+ High BP Alert</button>
+            <button onclick="runSmartTriage('Ceiling fan sparking and smell near switchboard')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold cursor-pointer" data-i18n="triageQuick2">+ Fan Sparking</button>
+            <button onclick="runSmartTriage('Water pipe leaking fast in bathroom')" class="px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 text-lime-900 border border-lime-300 text-xs font-extrabold cursor-pointer" data-i18n="triageQuick3">+ Water Pipe Leak</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="triage-input" type="text" data-i18n-placeholder="triagePlaceholder" placeholder="e.g., High BP 175/110 & dizziness, or ceiling fan sparking..." class="flex-1 px-4 py-3 rounded-2xl bg-lime-50/50 border-2 border-lime-200 focus:border-lime-500 focus:outline-none text-sm font-semibold text-slate-900" />
+          <button onclick="runSmartTriage()" class="px-5 py-3 rounded-2xl bg-lime-600 hover:bg-lime-700 text-white font-extrabold text-sm shadow-sm cursor-pointer flex items-center justify-center gap-2">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span data-i18n="triageAnalyzeBtn">Analyze & Match</span>
+          </button>
+        </div>
+
+        <div id="triage-result-box" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- DUAL-MODE MAP: 2-5 KM TACTICAL RADAR + LIVE INTERACTIVE STREET MAP -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div class="rounded-3xl bg-white border-2 border-lime-200 p-5 sm:p-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-lime-100 text-lime-700 flex items-center justify-center">
+              <i data-lucide="radar" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900" data-i18n="radarHeading">Live Hyper-Local Neighborhood Radar (2–5 km)</h2>
+              <p class="text-xs text-slate-500 font-medium" data-i18n="radarSubheading">Switch between Tactical Radar and Live Street Map, or click any beacon to book.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lime-50 text-lime-900 border border-lime-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-lime-600"></span>
+              <span data-i18n="legendFree">Free Volunteer</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span data-i18n="legendPro">Pro / Tutor</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-900 border border-red-200">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+              <span data-i18n="legendEmergency">24/7 Emergency</span>
+            </span>
+
+            <div class="flex items-center gap-1 bg-lime-50 p-1 rounded-xl border border-lime-200">
+              <button id="btn-mode-radar" onclick="setMapMode('radar')" class="px-3 py-1.5 rounded-lg bg-lime-600 text-white text-xs font-extrabold cursor-pointer" data-i18n="modeRadarBtn">Tactical Radar</button>
+              <button id="btn-mode-street" onclick="setMapMode('street')" class="px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-lime-300 text-xs font-extrabold cursor-pointer" data-i18n="modeMapBtn">Live Street Map</button>
+            </div>
+
+            <button onclick="toggleRadarMap()" id="radar-toggle-btn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer" data-i18n="hideRadarBtn">
+              Hide Map
+            </button>
+          </div>
+        </div>
+
+        <div id="radar-map-container" class="grid lg:grid-cols-12 gap-5 items-center">
+          <!-- Left: Radar or Interactive Street Map -->
+          <div class="lg:col-span-7">
+            <div id="tactical-radar-canvas" class="relative h-72 sm:h-80 rounded-2xl bg-gradient-to-br from-lime-50 via-white to-lime-100/60 border-2 border-lime-200 overflow-hidden flex items-center justify-center">
+              <div class="absolute w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-dashed border-lime-400/70"></div>
+              <div class="absolute w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-dashed border-lime-500/70"></div>
+              <div class="absolute w-24 h-24 rounded-full border border-lime-500/80"></div>
+              <div class="radar-sweep absolute w-72 h-72 rounded-full pointer-events-none"></div>
+
+              <span class="absolute top-3 left-3 text-[11px] font-extrabold px-2 py-0.5 rounded bg-white/90 text-lime-800 border border-lime-200">5 km Zone</span>
+              <span class="absolute bottom-3 right-3 text-[11px] font-extrabold px-2 py-0.5 rounded bg-white/90 text-lime-800 border border-lime-200">2 km Core</span>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <span class="w-10 h-10 rounded-full bg-slate-900 text-white border-4 border-lime-400 flex items-center justify-center text-[10px] font-extrabold shadow-md">YOU</span>
+              </div>
+
+              <div id="radar-pins-layer" class="absolute inset-0"></div>
+            </div>
+
+            <div id="leaflet-live-map" class="hidden h-72 sm:h-80 rounded-2xl border-2 border-lime-300 overflow-hidden"></div>
+          </div>
+
+          <!-- Right: Selected Radar Beacon Card -->
+          <div id="radar-selected-preview" class="lg:col-span-5 rounded-2xl bg-lime-50/70 border border-lime-300 p-5 space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 CORE SERVICE CATEGORIES -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900" data-i18n="catHeading">4 Core Hyper-Local Categories</h2>
+          <p class="text-sm text-slate-600" data-i18n="catSubheading">Select a category below to filter verified helpers & 24/7 emergency points in your neighborhood.</p>
+        </div>
+        <button onclick="selectCategory('all')" class="text-sm font-bold text-lime-700 hover:text-lime-800 underline cursor-pointer" data-i18n="showAllBtn">
+          Show All Services
+        </button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button id="cat-card-senior" onclick="selectCategory('senior')" class="category-card text-left p-5 rounded-3xl bg-white border-2 border-lime-200 hover:border-lime-500 shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-lime-100 text-lime-700 flex items-center justify-center">
+              <i data-lucide="heart-pulse" class="w-6 h-6"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-lime-600 text-white text-xs font-extrabold" data-i18n="freeTag">100% FREE</span>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900" data-i18n="cat1Title">Senior Citizen Care</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="cat1Desc">Free volunteer support for medicine delivery, groceries & clinic visits.</p>
+          </div>
+          <div class="text-xs font-bold text-lime-800 flex items-center justify-between pt-2 border-t border-lime-100">
+            <span data-i18n="cat1Meta">4 Volunteers Nearby</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button id="cat-card-emergency" onclick="selectCategory('emergency')" class="category-card text-left p-5 rounded-3xl bg-white border-2 border-red-200 hover:border-red-500 shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center">
+              <i data-lucide="ambulance" class="w-6 h-6"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-extrabold">24/7 LIVE</span>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900" data-i18n="cat2Title">Emergency Locator</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="cat2Desc">Live distance to 24/7 hospitals, pharmacies & instant ambulance lines.</p>
+          </div>
+          <div class="text-xs font-bold text-red-700 flex items-center justify-between pt-2 border-t border-red-100">
+            <span data-i18n="cat2Meta">Nearest: 1.2 km away</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button id="cat-card-maintenance" onclick="selectCategory('maintenance')" class="category-card text-left p-5 rounded-3xl bg-white border-2 border-lime-200 hover:border-lime-500 shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-lime-100 text-lime-700 flex items-center justify-center">
+              <i data-lucide="wrench" class="w-6 h-6"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-lime-100 text-lime-900 border border-lime-300 text-xs font-extrabold">₹149</span>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900" data-i18n="cat3Title">Home Maintenance</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="cat3Desc">KYC-verified electricians, plumbers & appliance repair with fixed rates.</p>
+          </div>
+          <div class="text-xs font-bold text-lime-800 flex items-center justify-between pt-2 border-t border-lime-100">
+            <span data-i18n="cat3Meta">3 Pros Within 2 km</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button id="cat-card-tutors" onclick="selectCategory('tutors')" class="category-card text-left p-5 rounded-3xl bg-white border-2 border-lime-200 hover:border-lime-500 shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between">
+            <div class="w-12 h-12 rounded-2xl bg-lime-100 text-lime-700 flex items-center justify-center">
+              <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-lime-100 text-lime-900 border border-lime-300 text-xs font-extrabold">₹299/hr</span>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900" data-i18n="cat4Title">Affordable Local Tutors</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="cat4Desc">Verified college scholars & teachers for school subjects & senior tech help.</p>
+          </div>
+          <div class="text-xs font-bold text-lime-800 flex items-center justify-between pt-2 border-t border-lime-100">
+            <span data-i18n="cat4Meta">2 Tutors Nearby</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- SEARCH, RADIUS & FILTER BAR -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div class="p-4 sm:p-5 rounded-3xl bg-lime-50/70 border border-lime-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-5 h-5 text-lime-700 absolute left-4 top-1/2 -translate-y-1/2"></i>
+          <input id="helper-search-input" type="text" oninput="handleSearchInput(this.value)" data-i18n-placeholder="searchPlaceholder" placeholder="Search by skill, medicine, hospital, electrician, tutor..." class="w-full pl-12 pr-4 py-3 rounded-2xl bg-white border border-lime-300 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-white px-3.5 py-2.5 rounded-2xl border border-lime-200">
+            <span class="text-xs font-bold text-slate-500" data-i18n="radiusLabel">Radius:</span>
+            <select id="radius-filter" onchange="handleRadiusChange(this.value)" class="text-xs font-extrabold text-lime-800 bg-transparent focus:outline-none cursor-pointer">
+              <option value="2" data-i18n="radius2">Within 2 km</option>
+              <option value="3.5" data-i18n="radius35">Within 3.5 km</option>
+              <option value="5" selected data-i18n="radius5">Within 5 km (All)</option>
+            </select>
+          </div>
+
+          <label class="inline-flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-lime-200 cursor-pointer select-none">
+            <input id="free-only-toggle" type="checkbox" onchange="toggleFreeOnly(this.checked)" class="w-4 h-4 accent-lime-600 rounded cursor-pointer" />
+            <span class="text-xs font-extrabold text-slate-800" data-i18n="freeOnlyLabel">100% FREE Only</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- HELPER CARDS FEED -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+          <h2 id="results-heading" class="text-2xl font-extrabold text-slate-900" data-i18n="resultsHeading">Verified Helpers & Emergency Points Near You</h2>
+          <p id="results-subheading" class="text-sm text-slate-600">Salbari, Sukna, Siliguri • 5 km</p>
+        </div>
+        <span id="results-count-badge" class="px-3.5 py-1.5 rounded-full bg-lime-100 text-lime-900 border border-lime-300 text-xs font-extrabold">
+          12 Available Now
+        </span>
+      </div>
+
+      <div id="helpers-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: FAMILY PROXY MODE -->
+  <section id="view-family" class="hidden pb-28 pt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div class="rounded-3xl bg-gradient-to-r from-lime-50 via-white to-lime-50 border-2 border-lime-300 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-600 text-white text-xs font-extrabold">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+            <span data-i18n="familyBadge">Family Proxy Mode • Remote Caregiver Bridge</span>
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900" data-i18n="familyHeading">Caring for Your Parents From Miles Away</h1>
+          <p class="text-sm sm:text-base text-slate-600" data-i18n="familySubdesc">
+            Managing hyper-local senior care with Dual-Phone Doorstep OTP & live nurse check-ins.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button onclick="showToast('Connecting encrypted video check-in with parents...')" class="px-5 py-3 rounded-2xl bg-white hover:bg-lime-50 text-lime-800 border-2 border-lime-400 font-extrabold text-sm flex items-center gap-2 cursor-pointer">
+            <i data-lucide="video" class="w-4 h-4"></i>
+            <span data-i18n="familyVideoBtn">Quick Video Check-In</span>
+          </button>
+          <button onclick="openBookingModal('h-101', 'Family Proxy Request: Urgent BP Medicine')" class="px-5 py-3 rounded-2xl bg-lime-600 hover:bg-lime-700 text-white font-extrabold text-sm shadow-md flex items-center gap-2 cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span data-i18n="familyBookBtn">Book Assistance for Parents</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 rounded-3xl bg-white border-2 border-lime-200 p-6 space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900" data-i18n="familyMedHeading">Scheduled Medicine Refills & Care</h2>
+          <div id="medicine-schedules-list" class="space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-6 rounded-3xl bg-white border-2 border-lime-200 p-6 space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900" data-i18n="familyHistoryHeading">Verified Volunteer Check-In History</h2>
+          <div id="parent-checkins-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: HELPER LIVE APP -->
+  <section id="view-helperapp" class="hidden pb-28 pt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div class="rounded-3xl bg-white border-2 border-lime-300 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-lime-400 text-xs font-extrabold" data-i18n="helperConsoleBadge">
+            Helper / Volunteer Companion App (Live Sync)
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900" data-i18n="helperConsoleHeading">Partner & Volunteer Duty Console</h1>
+          <p class="text-sm text-slate-600" data-i18n="helperConsoleSub">Accept nearby requests, verify customer Doorstep OTPs & earn NSS Karma Points.</p>
+        </div>
+
+        <div class="flex items-center gap-4 bg-lime-50 px-5 py-4 rounded-2xl border border-lime-300">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase" data-i18n="helperDutyLabel">Duty Status:</p>
+            <p id="helper-duty-label" class="text-sm font-extrabold text-lime-700" data-i18n="helperOnline">ONLINE • Accepting Pings</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="helper-online-toggle" type="checkbox" checked onchange="toggleHelperDuty(this.checked)" class="sr-only peer" />
+            <div class="w-14 h-8 bg-slate-300 rounded-full peer peer-checked:bg-lime-600 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:after:translate-x-6"></div>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="p-5 rounded-3xl bg-white border border-lime-200">
+          <p class="text-xs font-bold text-slate-500">NSS Karma Credits</p>
+          <p id="helper-karma-points" class="text-3xl font-extrabold text-lime-600 mt-1">450 pts</p>
+        </div>
+        <div class="p-5 rounded-3xl bg-white border border-lime-200">
+          <p class="text-xs font-bold text-slate-500">Verified Doorstep Tasks</p>
+          <p id="helper-completed-count" class="text-3xl font-extrabold text-slate-900 mt-1">28 Tasks</p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white border-2 border-lime-200 p-6 space-y-4">
+        <div id="helper-live-queue" class="space-y-4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: REVENUE & PARTNER -->
+  <section id="view-partner" class="hidden pb-28 pt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div class="text-center max-w-3xl mx-auto space-y-3">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-lime-100 border border-lime-300 text-lime-900 text-xs font-extrabold" data-i18n="partnerHeaderBadge">
+          Sustainable Social-Impact Business Model
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900" data-i18n="partnerHeading">Empowering Local Heroes & Micro-Entrepreneurs</h1>
+        <p class="text-slate-600 text-sm sm:text-base" data-i18n="partnerSub">
+          Senior care & emergency discovery stay 100% free forever while local pros grow with zero lead fees.
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="rounded-3xl bg-white border-2 border-lime-300 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <h2 class="text-2xl font-extrabold text-slate-900" data-i18n="partnerVolTitle">Join as a Verified Volunteer</h2>
+            <p class="text-sm text-slate-600" data-i18n="partnerVolDesc">Ideal for college NSS/NCC cadets and retirees serving elders within 2–5 km.</p>
+          </div>
+          <button onclick="showToast('Volunteer KYC Portal opened!')" class="w-full py-3.5 px-5 rounded-2xl bg-lime-600 hover:bg-lime-700 text-white font-extrabold text-sm cursor-pointer" data-i18n="partnerVolBtn">
+            Register as NSS / Community Volunteer
+          </button>
+        </div>
+
+        <div class="rounded-3xl bg-gradient-to-br from-lime-50 via-white to-lime-100/60 border-2 border-lime-500 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <h2 class="text-2xl font-extrabold text-slate-900" data-i18n="partnerProTitle">Verified Pro Badge (₹299/mo)</h2>
+            <p class="text-sm text-slate-600" data-i18n="partnerProDesc">Top-3 priority placement in 5 km radar + Gold-Lime trust seal + 10% flat commission.</p>
+            <div class="p-4 rounded-2xl bg-white border border-lime-300 space-y-3">
+              <div class="flex justify-between text-xs font-extrabold">
+                <span>Weekly Jobs: <span id="calc-jobs-label" class="text-lime-700">12</span></span>
+                <span>Avg ₹350 / job</span>
+              </div>
+              <input id="jobs-slider" type="range" min="4" max="30" value="12" oninput="updateEarningsCalc(this.value)" class="w-full accent-lime-600 cursor-pointer" />
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+                <div><span class="text-slate-400 block">Gross</span><strong id="calc-gross">₹16,800</strong></div>
+                <div><span class="text-slate-400 block">Fee (10%)</span><strong id="calc-fee">₹1,680</strong></div>
+                <div class="bg-lime-100 rounded-lg py-1"><span class="text-lime-800 block">Net Take-Home</span><strong id="calc-net" class="text-lime-900">₹15,120</strong></div>
+              </div>
+            </div>
+          </div>
+          <button onclick="showToast('Verified Pro onboarding ready!')" class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 text-white font-extrabold text-sm cursor-pointer" data-i18n="partnerProBtn">
+            Upgrade to Verified Pro
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALWAYS-ACCESSIBLE FLOATING SOS BUTTON -->
+  <button onclick="openSOSModal()" aria-label="Trigger Emergency SOS" class="fixed bottom-5 right-5 z-50 group flex items-center gap-2.5 pl-4 pr-5 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-extrabold shadow-2xl shadow-red-600/40 border-2 border-white transition-transform hover:scale-105 cursor-pointer">
+    <span class="relative flex h-3.5 w-3.5">
+      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+      <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-white"></span>
+    </span>
+    <span class="text-sm sm:text-base tracking-wide">SOS</span>
+    <span class="hidden sm:inline text-xs font-bold bg-red-800/80 px-2 py-0.5 rounded-full" data-i18n="sosButtonSub">112 • GPS</span>
+  </button>
+
+  <!-- EMERGENCY SOS MODAL -->
+  <div id="sos-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full border-4 border-red-600 shadow-2xl overflow-hidden animate-modalIn">
+      <div class="bg-red-600 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="siren" class="w-6 h-6 animate-bounce"></i>
+          <h3 class="text-lg font-extrabold tracking-wide" data-i18n="sosModalTitle">EMERGENCY SOS DISPATCH</h3>
+        </div>
+        <button onclick="closeSOSModal()" class="p-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase text-red-700" data-i18n="sosGpsTitle">Live Exact GPS Lock Acquired</span>
+            <span id="sos-gps-coords" class="text-xs font-mono font-bold text-slate-700">26.7842° N, 88.3614° E</span>
+          </div>
+          <p id="sos-gps-address" class="text-sm font-bold text-slate-900">Salbari Sub Post Office Road, Sukna, Siliguri 734009</p>
+        </div>
+
+        <div class="space-y-3">
+          <button onclick="trigger112Call()" class="w-full py-4 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-base shadow-lg flex items-center justify-center gap-3 cursor-pointer">
+            <i data-lucide="phone-call" class="w-5 h-5"></i>
+            <span data-i18n="sosCall112Btn">CALL 112 NATIONAL EMERGENCY NOW</span>
+          </button>
+
+          <button onclick="showToast('High-priority SOS SMS & WhatsApp beacon sent!')" class="w-full py-3.5 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span data-i18n="sosRealertBtn">Re-Broadcast High-Priority SMS + WhatsApp Alert</span>
+          </button>
+        </div>
+
+        <div id="sos-call-status" class="hidden p-3 rounded-xl bg-slate-900 text-lime-400 text-xs font-bold text-center">
+          Dialing 112 Emergency & Transmitting Live ApnaSathi GPS Telemetry...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKING & 3-LAYER OTP MODAL -->
+  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full border-2 border-lime-400 shadow-2xl overflow-hidden animate-modalIn max-h-[92vh] flex flex-col">
+      <div class="bg-lime-600 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+          <h3 class="text-lg font-extrabold" data-i18n="bookingModalTitle">3-Layer Safe Assistance Booking</h3>
+        </div>
+        <button onclick="closeBookingModal()" class="p-1.5 rounded-xl bg-lime-700 hover:bg-lime-800 text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="booking-modal-body" class="p-6 space-y-5 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVE BOOKINGS DRAWER -->
+  <div id="active-bookings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full border-2 border-lime-400 shadow-2xl overflow-hidden animate-modalIn">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-base font-extrabold" data-i18n="activeDrawerTitle">Your Active ApnaSathi Requests</h3>
+        <button onclick="closeActiveBookingsDrawer()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="active-bookings-list" class="p-5 space-y-3 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-banner" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl border border-lime-400">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-lime-400 shrink-0"></i>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-lime-200 bg-lime-50/50 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+      <div class="flex items-center gap-2 font-bold text-slate-800">
+        <span class="w-2.5 h-2.5 rounded-full bg-lime-500"></span>
+        <span data-i18n="footerBuiltBy">ApnaSathi – Smart Local Assistance Network • Built by (Shaubhik chakraborty)</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="resetDemoState()" class="font-bold text-lime-700 hover:underline cursor-pointer" data-i18n="resetDemoBtn">Reset Demo Data</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
